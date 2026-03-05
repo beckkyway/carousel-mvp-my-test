@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carsl — карусели для соцсетей</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/dom-to-image-more@3.4.0/dist/dom-to-image-more.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F5F3EF;
+      --surface: #FFFFFF;
+      --ink: #0D0D0D;
+      --ink-2: #6B6B6B;
+      --ink-3: #B0B0B0;
+      --accent: #0D0D0D;
+      --accent-hover: #333;
+      --border: #E5E2DC;
+      --radius: 12px;
+      --slide-w: 480px;
+      --slide-h: 480px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LAYOUT ── */
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-family: 'Instrument Serif', serif;
+      font-size: 24px;
+      letter-spacing: -0.5px;
+      color: var(--ink);
+    }
+
+    .logo span { font-style: italic; }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ink-3);
+      transition: background 0.3s;
+    }
+
+    .step-dot.active { background: var(--ink); }
+    .step-dot.done { background: var(--ink-2); }
+
+    .step-label {
+      font-size: 13px;
+      color: var(--ink-2);
+      margin-left: 8px;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── SCREENS ── */
+    .screen {
+      display: none;
+      flex: 1;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active { display: flex; flex-direction: column; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SCREEN 1: INPUT ── */
+    #screen-input {
+      align-items: center;
+      justify-content: center;
+      padding: 60px 40px;
+    }
+
+    .input-container {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .input-heading {
+      font-family: 'Instrument Serif', serif;
+      font-size: 42px;
+      line-height: 1.1;
+      letter-spacing: -1px;
+    }
+
+    .input-heading em {
+      font-style: italic;
+      color: var(--ink-2);
+    }
+
+    .input-sub {
+      font-size: 15px;
+      color: var(--ink-2);
+      margin-top: -16px;
+    }
+
+    .api-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+    }
+
+    input[type="password"], input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      resize: none;
+    }
+
+    input[type="password"]:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(13,13,13,0.06);
+    }
+
+    .api-input-wrap { flex: 1; }
+
+    textarea {
+      min-height: 220px;
+      line-height: 1.7;
+    }
+
+    .count-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .slides-count-label {
+      font-size: 13px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .slides-count-input {
+      width: 70px;
+      text-align: center;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 15px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-end;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.4; cursor: default; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover { border-color: var(--ink); background: rgba(0,0,0,0.02); }
+
+    /* Loading */
+    .loading-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(245,243,239,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .loading-overlay.active { display: flex; }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 2px solid var(--border);
+      border-top-color: var(--ink);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-family: 'Instrument Serif', serif;
+      font-size: 20px;
+      color: var(--ink-2);
+    }
+
+    /* ── SCREEN 2: EDITOR ── */
+    #screen-editor {
+      flex-direction: row;
+      height: calc(100vh - 65px);
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 300px;
+      min-width: 300px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-section:last-child { border-bottom: none; }
+
+    .sidebar-title {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 14px;
+    }
+
+    /* Slide thumbnails */
+    .slide-thumbs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slide-thumb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.2s;
+      background: var(--bg);
+    }
+
+    .slide-thumb:hover { border-color: var(--ink-3); }
+    .slide-thumb.active { border-color: var(--ink); background: var(--surface); }
+
+    .thumb-num {
+      font-size: 11px;
+      color: var(--ink-3);
+      width: 18px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .thumb-preview {
+      width: 42px;
+      height: 42px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .thumb-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .thumb-text {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.4;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    /* Slide actions */
+    .slide-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn-slide-action {
+      flex: 1;
+      padding: 8px 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-slide-action:hover { border-color: var(--ink-2); color: var(--ink); }
+    .btn-slide-action.danger:hover { border-color: #E8341A; color: #E8341A; }
+
+    /* Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ink);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    .range-value {
+      font-size: 13px;
+      color: var(--ink);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .color-swatch:hover { transform: scale(1.1); }
+    .color-swatch.active { border-color: var(--ink); transform: scale(1.05); }
+
+    .color-custom {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px dashed var(--ink-3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .color-custom input[type="color"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+      border: none;
+      padding: 0;
+    }
+
+    .color-custom-icon {
+      font-size: 14px;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+
+    .font-select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.font-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B6B6B' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 32px;
+    }
+
+    .align-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .align-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.15s;
+      color: var(--ink-2);
+    }
+
+    .align-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+    .align-btn.active { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+    /* Vertical position buttons */
+    .vpos-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .vpos-btn {
+      flex: 1;
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .vpos-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+    .vpos-btn.active { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+    /* Slide text editor */
+    .slide-text-editor {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100px;
+      outline: none;
+      resize: none;
+      width: 100%;
+    }
+
+    .slide-text-editor:focus {
+      border-color: var(--ink);
+    }
+
+    .char-counter {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+
+    .char-counter.over { color: #E8341A; }
+
+    /* Image upload */
+    .img-upload-area {
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .img-upload-area:hover {
+      border-color: var(--ink-2);
+      background: rgba(0,0,0,0.01);
+    }
+
+    .img-upload-area input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .img-upload-icon { font-size: 22px; margin-bottom: 6px; }
+    .img-upload-text { font-size: 13px; color: var(--ink-2); }
+
+    .img-preview-thumb {
+      width: 100%;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      display: none;
+    }
+
+    .img-remove-btn {
+      display: none;
+      font-size: 12px;
+      color: var(--ink-2);
+      cursor: pointer;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+
+    /* Style presets */
+    .presets-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      padding: 9px 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .preset-btn:hover { border-color: var(--ink-2); }
+
+    /* Format selector */
+    .format-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .format-btn {
+      flex: 1;
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: 'DM Sans', sans-serif;
+      transition: all 0.15s;
+      color: var(--ink-2);
+      text-align: center;
+    }
+
+    .format-btn:hover { border-color: var(--ink-2); color: var(--ink); }
+    .format-btn.active { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+    /* Apply to all button */
+    .btn-apply-all {
+      width: 100%;
+      padding: 10px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 4px;
+    }
+
+    .btn-apply-all:hover { border-color: var(--ink); color: var(--ink); background: rgba(0,0,0,0.02); }
+
+    /* Canvas area */
+    .canvas-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      overflow: auto;
+      gap: 24px;
+    }
+
+    .canvas-nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.2s;
+      color: var(--ink);
+    }
+
+    .nav-btn:hover { border-color: var(--ink); }
+    .nav-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .nav-counter {
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    /* The actual slide */
+    .slide-canvas-wrap {
+      position: relative;
+    }
+
+    .slide-canvas {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 4px 40px rgba(0,0,0,0.12), 0 1px 4px rgba(0,0,0,0.06);
+      background: #fff;
+      transition: width 0.3s, height 0.3s;
+    }
+
+    .slide-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .slide-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0);
+      transition: background 0.2s;
+    }
+
+    .slide-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 36px;
+      transition: justify-content 0.2s;
+    }
+
+    .slide-display-text {
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.35;
+      color: #0D0D0D;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .slide-num-badge {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-size: 11px;
+      color: rgba(0,0,0,0.3);
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* Right panel */
+    .right-panel {
+      width: 240px;
+      min-width: 240px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .export-section {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .export-info {
+      font-size: 12px;
+      color: var(--ink-3);
+      line-height: 1.5;
+    }
+
+    .btn-export {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s;
+      text-align: center;
+    }
+
+    .btn-export:hover { background: var(--accent-hover); }
+
+    .btn-export-all {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .btn-export-all:hover { border-color: var(--ink); }
+
+    .overlay-slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Error */
+    .error-msg {
+      background: #FFF0F0;
+      border: 1px solid #FFCDCD;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #CC0000;
+      display: none;
+    }
+
+    .error-msg.visible { display: block; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      z-index: 300;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    @media (max-width: 900px) {
+      :root { --slide-w: 340px; --slide-h: 340px; }
+      .right-panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">Car<span>sl</span></div>
+    <div class="step-indicator">
+      <div class="step-dot active" id="dot-1"></div>
+      <div class="step-dot" id="dot-2"></div>
+      <div class="step-dot" id="dot-3"></div>
+      <span class="step-label" id="step-label">Текст</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- SCREEN 1: INPUT -->
+    <div class="screen active" id="screen-input">
+      <div class="input-container">
+        <div>
+          <h1 class="input-heading">Напиши что угодно,<br><em>мы сделаем карусель</em></h1>
+          <p class="input-sub">AI разобьёт текст по слайдам и сделает его убедительным</p>
+        </div>
+
+        <div>
+          <div class="field-label">OpenAI API ключ</div>
+          <div class="api-row">
+            <div class="api-input-wrap">
+              <input type="password" id="api-key" placeholder="sk-..." autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label">Ваш текст</div>
+          <textarea id="user-text" placeholder="Например: почему не стоит покупать криптовалюту. Я сам потерял 300 тысяч, вложив всё в момент хайпа. Вот что я понял..."></textarea>
+        </div>
+
+        <div class="count-row">
+          <span class="slides-count-label">Количество слайдов</span>
+          <input type="text" id="slides-count" class="slides-count-input" value="6">
+        </div>
+
+        <div id="error-msg" class="error-msg"></div>
+
+        <button class="btn-primary" id="btn-generate">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1L9.5 5.5H14L10.5 8.5L12 13L7.5 10L3 13L4.5 8.5L1 5.5H5.5L7.5 1Z" fill="white"/></svg>
+          Создать карусель
+        </button>
+      </div>
+    </div>
+
+    <!-- SCREEN 2: EDITOR -->
+    <div class="screen" id="screen-editor">
+
+      <!-- LEFT SIDEBAR: slides list + style controls -->
+      <div class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">Слайды</div>
+          <div class="slide-thumbs" id="slide-thumbs"></div>
+          <div class="slide-actions">
+            <button class="btn-slide-action" onclick="addSlide()">+ Добавить</button>
+            <button class="btn-slide-action danger" onclick="deleteSlide()">Удалить</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Текст слайда</div>
+          <textarea class="slide-text-editor" id="slide-text-editor" rows="5"></textarea>
+          <div class="char-counter" id="char-counter"><span id="char-count">0</span> / 300</div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Изображение</div>
+          <div class="img-upload-area" id="img-upload-area">
+            <img class="img-preview-thumb" id="img-preview-thumb" alt="">
+            <button class="img-remove-btn" id="img-remove-btn" onclick="removeImage()">Удалить</button>
+            <div id="img-upload-placeholder">
+              <div class="img-upload-icon">↑</div>
+              <div class="img-upload-text">Загрузить фото</div>
+            </div>
+            <input type="file" id="img-file-input" accept="image/*">
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Шаблоны</div>
+          <div class="presets-row">
+            <button class="preset-btn" style="background:#0D0D0D;color:#fff;border-color:#0D0D0D" onclick="applyPreset('dark')">Тёмный</button>
+            <button class="preset-btn" style="background:#FFFFFF;color:#0D0D0D" onclick="applyPreset('light')">Светлый</button>
+            <button class="preset-btn" style="background:#2C5EFF;color:#fff;border-color:#2C5EFF" onclick="applyPreset('bright')">Яркий</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Формат</div>
+          <div class="format-row">
+            <button class="format-btn active" data-format="1:1" onclick="setFormat('1:1', this)">1:1</button>
+            <button class="format-btn" data-format="4:5" onclick="setFormat('4:5', this)">4:5</button>
+            <button class="format-btn" data-format="9:16" onclick="setFormat('9:16', this)">9:16</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-title">Стиль</div>
+          <div class="control-group">
+
+            <div>
+              <div class="field-label" style="margin-bottom:6px">Шрифт</div>
+              <select class="font-select" id="font-select">
+                <option value="'DM Sans', sans-serif">DM Sans</option>
+                <option value="'Instrument Serif', serif">Instrument Serif</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="'Courier New', monospace">Courier New</option>
+                <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+                <option value="Impact, sans-serif">Impact</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="control-row">
+                <span class="control-label">Размер</span>
+                <span class="range-value" id="font-size-val">26px</span>
+              </div>
+              <input type="range" id="font-size" min="14" max="60" value="26">
+            </div>
+
+            <div>
+              <div class="control-row">
+                <span class="control-label">Межстрочный</span>
+                <span class="range-value" id="line-height-val">1.35</span>
+              </div>
+              <input type="range" id="line-height" min="1" max="2.5" step="0.05" value="1.35">
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:8px">Цвет текста</div>
+              <div class="color-row">
+                <div class="color-swatch active" style="background:#0D0D0D" data-color="#0D0D0D"></div>
+                <div class="color-swatch" style="background:#FFFFFF;border:1.5px solid #E5E2DC" data-color="#FFFFFF"></div>
+                <div class="color-swatch" style="background:#2C5EFF" data-color="#2C5EFF"></div>
+                <div class="color-swatch" style="background:#E8341A" data-color="#E8341A"></div>
+                <div class="color-swatch" style="background:#1A8C3E" data-color="#1A8C3E"></div>
+                <div class="color-custom" title="Свой цвет">
+                  <input type="color" id="color-custom-input">
+                  <span class="color-custom-icon">+</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:8px">Фон слайда</div>
+              <div class="color-row" id="bg-colors">
+                <div class="color-swatch active" style="background:#FFFFFF;border:1.5px solid #E5E2DC" data-bg="#FFFFFF"></div>
+                <div class="color-swatch" style="background:#0D0D0D" data-bg="#0D0D0D"></div>
+                <div class="color-swatch" style="background:#F5F3EF" data-bg="#F5F3EF"></div>
+                <div class="color-swatch" style="background:#2C5EFF" data-bg="#2C5EFF"></div>
+                <div class="color-swatch" style="background:#1A1A2E" data-bg="#1A1A2E"></div>
+                <div class="color-custom" title="Свой фон">
+                  <input type="color" id="bg-color-custom">
+                  <span class="color-custom-icon">+</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="overlay-slider-wrap">
+              <div class="control-row">
+                <span class="control-label">Затемнение фото</span>
+                <span class="range-value" id="overlay-val">0%</span>
+              </div>
+              <input type="range" id="overlay-slider" min="0" max="80" value="0">
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:8px">Выравнивание</div>
+              <div class="align-row">
+                <button class="align-btn active" data-align="left">≡</button>
+                <button class="align-btn" data-align="center">☰</button>
+                <button class="align-btn" data-align="right">≡</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:8px">Позиция текста</div>
+              <div class="vpos-row">
+                <button class="vpos-btn" data-vpos="top">Сверху</button>
+                <button class="vpos-btn" data-vpos="center">По центру</button>
+                <button class="vpos-btn active" data-vpos="bottom">Снизу</button>
+              </div>
+            </div>
+
+            <button class="btn-apply-all" onclick="applyStyleToAll()">Применить стиль ко всем слайдам</button>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER: canvas -->
+      <div class="canvas-area">
+        <div class="canvas-nav">
+          <button class="nav-btn" id="btn-prev">&#8592;</button>
+          <span class="nav-counter" id="nav-counter">1 / 6</span>
+          <button class="nav-btn" id="btn-next">&#8594;</button>
+        </div>
+
+        <div class="slide-canvas-wrap">
+          <div class="slide-canvas" id="slide-canvas">
+            <img class="slide-bg-img" id="slide-bg-img" alt="">
+            <div class="slide-overlay" id="slide-overlay"></div>
+            <div class="slide-content" id="slide-content">
+              <div class="slide-display-text" id="slide-display-text"></div>
+            </div>
+            <div class="slide-num-badge" id="slide-num-badge">01</div>
+          </div>
+        </div>
+
+        <button class="btn-secondary" id="btn-back">
+          ← Изменить текст
+        </button>
+      </div>
+
+      <!-- RIGHT PANEL: export -->
+      <div class="right-panel">
+        <div class="panel-header">
+          <div class="panel-title">Экспорт</div>
+        </div>
+        <div class="export-section">
+          <p class="export-info" id="export-info">Скачайте слайды как PNG 1:1 (1080×1080). Готово для Instagram.</p>
+          <button class="btn-export" id="btn-export-current">Скачать слайд</button>
+          <button class="btn-export-all" id="btn-export-all">Скачать все</button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Loading -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text">AI обрабатывает текст…</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── FORMATS ──
+const FORMATS = {
+  '1:1':  { w: 480, h: 480,  exportW: 1080, exportH: 1080, label: '1080×1080 (Instagram)' },
+  '4:5':  { w: 480, h: 600,  exportW: 1080, exportH: 1350, label: '1080×1350 (Feed 4:5)' },
+  '9:16': { w: 480, h: 853,  exportW: 1080, exportH: 1920, label: '1080×1920 (TikTok/Stories)' },
+};
+
+// ── STATE ──
+const state = {
+  slides: [],  // [{text, image, font, fontSize, lineHeight, color, bg, overlay, align, textPosition}]
+  current: 0,
+  format: '1:1',
+};
+
+const DEFAULT_SLIDE = () => ({
+  text: '',
+  image: null,
+  font: "'DM Sans', sans-serif",
+  fontSize: 26,
+  lineHeight: 1.35,
+  color: '#0D0D0D',
+  bg: '#FFFFFF',
+  overlay: 0,
+  align: 'left',
+  textPosition: 'bottom',
+});
+
+const STYLE_KEYS = ['font','fontSize','lineHeight','color','bg','overlay','align','textPosition'];
+
+// ── PRESETS ──
+const PRESETS = {
+  dark:   { font: "'DM Sans', sans-serif", fontSize: 26, lineHeight: 1.35, color: '#FFFFFF', bg: '#0D0D0D', overlay: 0, align: 'left', textPosition: 'bottom' },
+  light:  { font: "'DM Sans', sans-serif", fontSize: 26, lineHeight: 1.35, color: '#0D0D0D', bg: '#FFFFFF', overlay: 0, align: 'left', textPosition: 'bottom' },
+  bright: { font: "'Instrument Serif', serif", fontSize: 28, lineHeight: 1.3, color: '#FFFFFF', bg: '#2C5EFF', overlay: 0, align: 'center', textPosition: 'center' },
+};
+
+// ── ELEMENTS ──
+const $ = id => document.getElementById(id);
+const screenInput   = $('screen-input');
+const screenEditor  = $('screen-editor');
+const btnGenerate   = $('btn-generate');
+const btnBack       = $('btn-back');
+const apiKeyEl      = $('api-key');
+const userTextEl    = $('user-text');
+const slidesCountEl = $('slides-count');
+const loadingOverlay = $('loading-overlay');
+const errorMsg      = $('error-msg');
+
+const slideCanvas       = $('slide-canvas');
+const slideBgImg        = $('slide-bg-img');
+const slideOverlay      = $('slide-overlay');
+const slideContent      = $('slide-content');
+const slideDisplayText  = $('slide-display-text');
+const slideNumBadge     = $('slide-num-badge');
+const slideTextEditor   = $('slide-text-editor');
+const slideThumbs       = $('slide-thumbs');
+const navCounter        = $('nav-counter');
+const btnPrev           = $('btn-prev');
+const btnNext           = $('btn-next');
+
+const fontSelect    = $('font-select');
+const fontSizeEl    = $('font-size');
+const fontSizeVal   = $('font-size-val');
+const lineHeightEl  = $('line-height');
+const lineHeightVal = $('line-height-val');
+const overlaySlider = $('overlay-slider');
+const overlayVal    = $('overlay-val');
+const imgFileInput  = $('img-file-input');
+const imgPreviewThumb = $('img-preview-thumb');
+const imgRemoveBtn  = $('img-remove-btn');
+const imgUploadPlaceholder = $('img-upload-placeholder');
+const charCount     = $('char-count');
+const charCounter   = $('char-counter');
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── STEP INDICATOR ──
+function setStep(n) {
+  ['dot-1','dot-2','dot-3'].forEach((id, i) => {
+    const el = $(id);
+    el.classList.remove('active','done');
+    if (i + 1 < n) el.classList.add('done');
+    else if (i + 1 === n) el.classList.add('active');
+  });
+  const labels = ['Текст', 'Редактор', 'Экспорт'];
+  $('step-label').textContent = labels[n-1] || '';
+}
+
+// ── SCREEN SWITCH ──
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $('screen-' + name).classList.add('active');
+}
+
+// ── ERROR ──
+function showError(msg) {
+  errorMsg.textContent = msg;
+  errorMsg.classList.add('visible');
+}
+function clearError() { errorMsg.classList.remove('visible'); }
+
+// ── LOCALSTORAGE ──
+function saveToStorage() {
+  try {
+    const toSave = {
+      slides: state.slides,
+      current: state.current,
+      format: state.format,
+    };
+    localStorage.setItem('carsl_state', JSON.stringify(toSave));
+  } catch(e) {
+    // QuotaExceededError — ignore
+  }
+}
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem('carsl_state');
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved.slides || !saved.slides.length) return false;
+    state.slides  = saved.slides.map(s => ({ ...DEFAULT_SLIDE(), ...s }));
+    state.current = saved.current || 0;
+    state.format  = saved.format || '1:1';
+    return true;
+  } catch(e) {
+    return false;
+  }
+}
+
+// ── GENERATE ──
+btnGenerate.addEventListener('click', async () => {
+  clearError();
+  const apiKey = apiKeyEl.value.trim();
+  const text   = userTextEl.value.trim();
+  const count  = parseInt(slidesCountEl.value) || 6;
+
+  if (!apiKey) { showError('Введите OpenAI API ключ'); return; }
+  if (!text)   { showError('Введите текст'); return; }
+
+  loadingOverlay.classList.add('active');
+  btnGenerate.disabled = true;
+
+  try {
+    const slides = await generateSlides(apiKey, text, count);
+    state.slides  = slides.map(t => ({ ...DEFAULT_SLIDE(), text: t }));
+    state.current = 0;
+    buildEditor();
+    showScreen('editor');
+    setStep(2);
+    saveToStorage();
+  } catch(e) {
+    showError(e.message || 'Ошибка API. Проверьте ключ.');
+  } finally {
+    loadingOverlay.classList.remove('active');
+    btnGenerate.disabled = false;
+  }
+});
+
+async function generateSlides(apiKey, text, count) {
+  const prompt = `Ты эксперт по созданию вирального контента для Instagram и TikTok.
+
+Пользователь написал текст. Твоя задача:
+1. Сделай его более уверенным, ёмким, убедительным
+2. Раздели на ${count} слайда карусели
+3. Каждый слайд — это одна чёткая мысль (2-4 предложения максимум)
+4. Первый слайд — цепляющий заголовок/крючок
+5. Последний — призыв к действию или вывод
+
+Верни ТОЛЬКО JSON массив строк, без пояснений:
+["текст слайда 1", "текст слайда 2", ...]
+
+Текст пользователя:
+${text}`;
+
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.7,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `Ошибка ${res.status}`);
+  }
+
+  const data = await res.json();
+  const raw  = data.choices[0].message.content.trim();
+  const match = raw.match(/\[[\s\S]*\]/);
+  if (!match) throw new Error('AI вернул неожиданный формат');
+  return JSON.parse(match[0]);
+}
+
+// ── FORMAT ──
+function setFormat(fmt, btn) {
+  state.format = fmt;
+  document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFormatCSS();
+  const info = FORMATS[fmt];
+  $('export-info').textContent = `Экспорт ${info.label}.`;
+  saveToStorage();
+}
+
+function applyFormatCSS() {
+  const fmt = FORMATS[state.format];
+  document.documentElement.style.setProperty('--slide-w', fmt.w + 'px');
+  document.documentElement.style.setProperty('--slide-h', fmt.h + 'px');
+}
+
+// ── SLIDE MANAGEMENT ──
+function addSlide() {
+  const newSlide = { ...DEFAULT_SLIDE() };
+  // inherit style from current slide
+  STYLE_KEYS.forEach(k => { newSlide[k] = state.slides[state.current][k]; });
+  state.slides.splice(state.current + 1, 0, newSlide);
+  state.current = state.current + 1;
+  buildEditor();
+  saveToStorage();
+}
+
+function deleteSlide() {
+  if (state.slides.length <= 1) { showToast('Должен остаться хотя бы один слайд'); return; }
+  state.slides.splice(state.current, 1);
+  state.current = Math.min(state.current, state.slides.length - 1);
+  buildEditor();
+  saveToStorage();
+}
+
+// ── PRESETS ──
+function applyPreset(name) {
+  const preset = PRESETS[name];
+  if (!preset) return;
+  // Apply to all slides
+  state.slides.forEach(s => Object.assign(s, preset));
+  buildEditor();
+  saveToStorage();
+  showToast('Шаблон применён ко всем слайдам');
+}
+
+// ── APPLY STYLE TO ALL ──
+function applyStyleToAll() {
+  const cur = state.slides[state.current];
+  const style = {};
+  STYLE_KEYS.forEach(k => { style[k] = cur[k]; });
+  state.slides.forEach((s, i) => {
+    if (i !== state.current) Object.assign(s, style);
+  });
+  renderThumbs();
+  saveToStorage();
+  showToast('Стиль применён ко всем слайдам');
+}
+
+// ── EDITOR ──
+function buildEditor() {
+  applyFormatCSS();
+  // sync format buttons
+  document.querySelectorAll('.format-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.format === state.format);
+  });
+  renderThumbs();
+  renderSlide();
+  syncControls();
+}
+
+function renderThumbs() {
+  slideThumbs.innerHTML = '';
+  state.slides.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'slide-thumb' + (i === state.current ? ' active' : '');
+    el.innerHTML = `
+      <span class="thumb-num">${String(i+1).padStart(2,'0')}</span>
+      <div class="thumb-preview">${s.image ? `<img src="${s.image}" style="width:100%;height:100%;object-fit:cover">` : ''}</div>
+      <span class="thumb-text">${s.text || '<em style="color:var(--ink-3)">пусто</em>'}</span>
+    `;
+    el.addEventListener('click', () => {
+      state.current = i;
+      buildEditor();
+    });
+    slideThumbs.appendChild(el);
+  });
+}
+
+function renderSlide() {
+  const s = state.slides[state.current];
+  if (!s) return;
+
+  slideCanvas.style.background = s.bg;
+
+  if (s.image) {
+    slideBgImg.src = s.image;
+    slideBgImg.style.display = 'block';
+  } else {
+    slideBgImg.style.display = 'none';
+    slideBgImg.src = '';
+  }
+
+  slideOverlay.style.background = `rgba(0,0,0,${s.overlay/100})`;
+
+  slideDisplayText.textContent = s.text;
+  slideDisplayText.style.fontFamily  = s.font;
+  slideDisplayText.style.fontSize    = s.fontSize + 'px';
+  slideDisplayText.style.lineHeight  = s.lineHeight;
+  slideDisplayText.style.color       = s.color;
+  slideDisplayText.style.textAlign   = s.align;
+
+  const justifyMap = { top: 'flex-start', center: 'center', bottom: 'flex-end' };
+  slideContent.style.justifyContent = justifyMap[s.textPosition || 'bottom'];
+
+  slideNumBadge.textContent = String(state.current + 1).padStart(2,'0');
+
+  navCounter.textContent = `${state.current + 1} / ${state.slides.length}`;
+  btnPrev.disabled = state.current === 0;
+  btnNext.disabled = state.current === state.slides.length - 1;
+
+  if (s.image) {
+    imgPreviewThumb.src = s.image;
+    imgPreviewThumb.style.display = 'block';
+    imgRemoveBtn.style.display    = 'inline';
+    imgUploadPlaceholder.style.display = 'none';
+  } else {
+    imgPreviewThumb.style.display = 'none';
+    imgRemoveBtn.style.display    = 'none';
+    imgUploadPlaceholder.style.display = 'block';
+  }
+
+  slideTextEditor.value = s.text;
+  updateCharCounter(s.text.length);
+}
+
+function updateCharCounter(len) {
+  charCount.textContent = len;
+  charCounter.classList.toggle('over', len > 300);
+}
+
+function syncControls() {
+  const s = state.slides[state.current];
+  if (!s) return;
+
+  fontSelect.value    = s.font;
+  fontSizeEl.value    = s.fontSize;
+  fontSizeVal.textContent = s.fontSize + 'px';
+  lineHeightEl.value  = s.lineHeight;
+  lineHeightVal.textContent = s.lineHeight;
+  overlaySlider.value = s.overlay;
+  overlayVal.textContent  = s.overlay + '%';
+
+  document.querySelectorAll('.color-swatch[data-color]').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.color === s.color);
+  });
+  document.querySelectorAll('.color-swatch[data-bg]').forEach(sw => {
+    sw.classList.toggle('active', sw.dataset.bg === s.bg);
+  });
+  document.querySelectorAll('.align-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.align === s.align);
+  });
+  document.querySelectorAll('.vpos-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.vpos === (s.textPosition || 'bottom'));
+  });
+}
+
+function updateCurrent(props) {
+  Object.assign(state.slides[state.current], props);
+  renderSlide();
+  renderThumbs();
+  saveToStorage();
+}
+
+// ── CONTROLS ──
+slideTextEditor.addEventListener('input', () => {
+  updateCurrent({ text: slideTextEditor.value });
+});
+
+fontSelect.addEventListener('change', () => {
+  updateCurrent({ font: fontSelect.value });
+});
+
+fontSizeEl.addEventListener('input', () => {
+  fontSizeVal.textContent = fontSizeEl.value + 'px';
+  updateCurrent({ fontSize: Number(fontSizeEl.value) });
+});
+
+lineHeightEl.addEventListener('input', () => {
+  lineHeightVal.textContent = lineHeightEl.value;
+  updateCurrent({ lineHeight: Number(lineHeightEl.value) });
+});
+
+overlaySlider.addEventListener('input', () => {
+  overlayVal.textContent = overlaySlider.value + '%';
+  updateCurrent({ overlay: Number(overlaySlider.value) });
+});
+
+document.querySelectorAll('.color-swatch[data-color]').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.color-swatch[data-color]').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    updateCurrent({ color: sw.dataset.color });
+  });
+});
+
+$('color-custom-input').addEventListener('input', function() {
+  document.querySelectorAll('.color-swatch[data-color]').forEach(s => s.classList.remove('active'));
+  updateCurrent({ color: this.value });
+});
+
+document.querySelectorAll('.color-swatch[data-bg]').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.color-swatch[data-bg]').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    updateCurrent({ bg: sw.dataset.bg });
+  });
+});
+
+$('bg-color-custom').addEventListener('input', function() {
+  document.querySelectorAll('.color-swatch[data-bg]').forEach(s => s.classList.remove('active'));
+  updateCurrent({ bg: this.value });
+});
+
+document.querySelectorAll('.align-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.align-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateCurrent({ align: btn.dataset.align });
+  });
+});
+
+document.querySelectorAll('.vpos-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.vpos-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    updateCurrent({ textPosition: btn.dataset.vpos });
+  });
+});
+
+// ── IMAGE UPLOAD ──
+imgFileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    updateCurrent({ image: ev.target.result });
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+function removeImage() {
+  updateCurrent({ image: null });
+}
+
+// ── NAVIGATION ──
+btnPrev.addEventListener('click', () => {
+  if (state.current > 0) { state.current--; buildEditor(); }
+});
+
+btnNext.addEventListener('click', () => {
+  if (state.current < state.slides.length - 1) { state.current++; buildEditor(); }
+});
+
+btnBack.addEventListener('click', () => {
+  showScreen('input');
+  setStep(1);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (!screenEditor.classList.contains('active')) return;
+  if (e.target === slideTextEditor) return;
+  if (e.key === 'ArrowLeft'  && state.current > 0) { state.current--; buildEditor(); }
+  if (e.key === 'ArrowRight' && state.current < state.slides.length - 1) { state.current++; buildEditor(); }
+});
+
+// ── EXPORT ──
+async function exportSlide(index) {
+  const saved = state.current;
+  state.current = index;
+  renderSlide();
+
+  await new Promise(r => setTimeout(r, 120));
+
+  const fmt   = FORMATS[state.format];
+  const scale = fmt.exportW / fmt.w;
+
+  const dataUrl = await domtoimage.toPng(slideCanvas, {
+    width:  fmt.exportW,
+    height: fmt.exportH,
+    style: {
+      transform: `scale(${scale})`,
+      transformOrigin: 'top left',
+      width:  fmt.w + 'px',
+      height: fmt.h + 'px',
+    },
+  });
+
+  state.current = saved;
+  renderSlide();
+
+  const link    = document.createElement('a');
+  link.download = `carsl-slide-${String(index+1).padStart(2,'0')}.png`;
+  link.href     = dataUrl;
+  link.click();
+}
+
+$('btn-export-current').addEventListener('click', () => {
+  exportSlide(state.current);
+  setStep(3);
+});
+
+$('btn-export-all').addEventListener('click', async () => {
+  setStep(3);
+  for (let i = 0; i < state.slides.length; i++) {
+    await exportSlide(i);
+    await new Promise(r => setTimeout(r, 300));
+  }
+});
+
+// ── INIT: restore from localStorage ──
+window.addEventListener('DOMContentLoaded', () => {
+  if (loadFromStorage() && state.slides.length) {
+    buildEditor();
+    showScreen('editor');
+    setStep(2);
+  }
+});
+</script>
+</body>
+</html>
